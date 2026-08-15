@@ -164,9 +164,7 @@ img {
   min-height: 100vh;
   text-align: center;
   overflow: hidden;
-  /* Extra bottom padding reserves space for the absolutely-positioned
-     .hero-services strip so it can't overlap the form on short viewports. */
-  padding: 4rem 2rem 6rem;
+  padding: 4rem 2rem;
   margin-top: calc(-1 * var(--nav-h));
 }
 
@@ -286,20 +284,29 @@ img {
   z-index: 2;
 }
 
-.hero-greeting {
-  font-size: clamp(2.8rem, 6vw, 4.5rem);
+/* Sized smaller than a short greeting would be: this is a full sentence, so
+   it needs to wrap to 2–3 lines rather than dominate the viewport. */
+.hero-headline {
+  font-size: clamp(2.1rem, 4.6vw, 3.4rem);
   font-weight: 700;
   color: var(--text-head);
   letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin-bottom: 1.1rem;
+  line-height: 1.12;
+  /* ch scales with font-size, so the line length stays balanced as the
+     clamp() shrinks the headline on narrow screens. */
+  max-width: 18ch;
+  margin: 0 auto 1.1rem;
+  text-wrap: balance;
 }
 
 .hero-sub {
-  font-size: clamp(1rem, 2vw, 1.2rem);
+  font-size: clamp(1rem, 2vw, 1.15rem);
   font-weight: 400;
   color: var(--text-body);
   letter-spacing: 0.01em;
+  max-width: 46ch;
+  margin: 0 auto;
+  text-wrap: pretty;
 }
 
 /* Outlined pill. Named for its original home in the hero; now used in
@@ -337,8 +344,10 @@ img {
 
 /* ── Intro Section (index) ───────────────────────────────── */
 
+/* Holds only the three action pills now that the bio moved into the hero,
+   so it is centered to match and given less vertical room than a prose block. */
 .intro-section {
-  padding: 5rem 2rem;
+  padding: 3.5rem 2rem;
 }
 
 .intro-wrap {
@@ -346,14 +355,8 @@ img {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 2rem;
-}
-
-.intro-bio {
-  font-size: clamp(1rem, 1.8vw, 1.15rem);
-  color: var(--text-body);
-  line-height: 1.75;
 }
 
 .intro-cta {
@@ -376,6 +379,7 @@ img {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
 }
 
@@ -487,17 +491,6 @@ img {
   font-size: 1rem;
   color: var(--text-head);
   font-weight: 500;
-}
-
-.hero-services {
-  position: absolute;
-  bottom: 2.5rem;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -968,11 +961,6 @@ footer {
 
   .lead-row {
     grid-template-columns: 1fr;
-  }
-
-  .hero-services {
-    bottom: 1.25rem;
-    font-size: 0.8rem;
   }
 }
 
