@@ -67,16 +67,24 @@ function buildHarness({ store = {} } = {}) {
   const responder = {
     fn: async (url, init) => {
       requests.push(JSON.parse(init.body));
-      return { json: async () => ({ success: true, error: null }) };
+      return { ok: true, json: async () => ({ success: true, error: null }) };
     },
   };
 
   const docListeners = {};
+  const winListeners = {};
   const sandbox = {
     console: { warn() {}, error() {}, log() {} },
-    JSON, Date, Math, Object, Promise, RegExp, Error, String, Number, setTimeout, clearTimeout,
+    JSON, Date, Math, Object, Promise, RegExp, Error, String, Number, clearTimeout,
+    // Long timers are collapsed so the submit deadline can be exercised without
+    // the suite actually sitting there for 15 seconds.
+    setTimeout: (fn, ms, ...rest) => setTimeout(fn, ms >= 1000 ? 5 : ms, ...rest),
+    AbortController,
     requestAnimationFrame: (fn) => setTimeout(fn, 0),
     fetch: (...args) => responder.fn(...args),
+    window: {
+      addEventListener: (type, fn) => { (winListeners[type] ||= []).push(fn); },
+    },
     localStorage: {
       getItem: (k) => (k in store ? store[k] : null),
       setItem: (k, v) => { store[k] = String(v); },
@@ -92,7 +100,7 @@ function buildHarness({ store = {} } = {}) {
   vm.createContext(sandbox);
   vm.runInContext(extractLeadFormScript(), sandbox);
 
-  return { els, requests, store, sandbox, docListeners, responder };
+  return { els, requests, store, sandbox, docListeners, winListeners, responder };
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -243,6 +251,75 @@ await check('server-side rejection is surfaced to the visitor', async () => {
   assert(els['lead-error'].hidden === false, 'server error not shown');
   assert(els['lead-error'].textContent === 'Company is required.', `got: ${els['lead-error'].textContent}`);
   assert(els['lead-success'].hidden === true, 'showed success despite a rejection');
+});
+
+// Password managers fill fields without firing `input`. Before this was
+// handled, such a visitor saw a filled-in name and email and no submit button.
+await check('autofill via `change` still reveals step 2', async () => {
+  const { els } = buildHarness();
+  els['lead-first'].value = 'Jane';
+  els['lead-last'].value = 'Doe';
+  els['lead-email'].value = 'jane@example.com';
+  await els['lead-email'].fire('change');
+
+  assert(els['lead-step-2'].hidden === false, 'step 2 never revealed after autofill');
+});
+
+await check('bfcache restore reveals step 2', async () => {
+  const { els, winListeners } = buildHarness();
+  els['lead-first'].value = 'Jane';
+  els['lead-last'].value = 'Doe';
+  els['lead-email'].value = 'jane@example.com';
+
+  assert(winListeners.pageshow?.length === 1, 'no pageshow listener registered');
+  for (const fn of winListeners.pageshow) await fn({});
+
+  assert(els['lead-step-2'].hidden === false, 'step 2 never revealed on bfcache restore');
+});
+
+// The row is already written at this point; reporting failure would prompt a
+// resubmit and duplicate the lead.
+await check('200 with an unreadable body is treated as success, not a retry', async () => {
+  const { els, responder, store } = buildHarness();
+  await els['lead-first'].type('Jane');
+  await els['lead-last'].type('Doe');
+  await els['lead-email'].type('jane@example.com');
+  await els['lead-company'].type('Acme');
+
+  responder.fn = async () => ({ ok: true, json: async () => { throw new Error('not JSON'); } });
+  await els['lead-form'].fire('submit');
+  await sleep(50);
+
+  assert(els['lead-success'].hidden === false, 'did not show success on a 2xx');
+  assert(els['lead-error'].hidden === true, 'showed an error despite a successful write');
+  assert(store['mc-lead-draft'] === undefined, 'left a draft that would prompt a resubmit');
+});
+
+await check('a stalled request times out instead of hanging on "Sending…"', async () => {
+  const { els, responder } = buildHarness();
+  await els['lead-first'].type('Jane');
+  await els['lead-last'].type('Doe');
+  await els['lead-email'].type('jane@example.com');
+  await els['lead-company'].type('Acme');
+
+  // Never settles on its own — only the AbortController can end this.
+  responder.fn = (url, init) =>
+    new Promise((_, reject) => {
+      init.signal.addEventListener('abort', () => {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    });
+
+  await els['lead-form'].fire('submit');
+  await sleep(50); // the harness collapses the 15s deadline to 5ms
+
+  assert(els['lead-error'].hidden === false, 'no error shown — the form hung silently');
+  assert(/took too long/i.test(els['lead-error'].textContent),
+    `expected a timeout message, got: ${els['lead-error'].textContent}`);
+  assert(els['lead-submit'].disabled === false, 'button left disabled, so no retry is possible');
+  assert(els['lead-submit'].textContent !== 'Sending…', 'button still reads "Sending…"');
 });
 
 console.log(failures === 0 ? '\nAll checks passed.' : `\n${failures} check(s) failed.`);

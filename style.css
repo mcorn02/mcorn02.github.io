@@ -447,7 +447,11 @@ img {
 
 .lead-step-2.is-visible {
   opacity: 1;
-  max-height: 200px;
+  /* Generous rather than snug, and in rem so it scales with the root font.
+     The content is ~8.5rem; a fixed 200px clipped the submit button entirely
+     for anyone using a large base font or heavy page zoom, since the box is
+     overflow:hidden. Overshooting only makes the transition finish early. */
+  max-height: 30rem;
 }
 
 .lead-submit {

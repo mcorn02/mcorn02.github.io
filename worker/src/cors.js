@@ -12,11 +12,22 @@ const ALLOWED_ORIGINS = [
 ];
 
 /**
+ * Is this origin permitted to post leads?
+ *
+ * CORS headers alone do not protect the endpoint — they are advisory, and only
+ * a browser honours them. `curl` and any server-side client can ignore them
+ * entirely. The Worker therefore checks this itself before doing any work.
+ */
+export function isAllowedOrigin(origin) {
+  return ALLOWED_ORIGINS.includes(origin);
+}
+
+/**
  * Build CORS headers for a request, echoing the origin only when allowlisted.
  * Returns a new object; never mutates its input.
  */
 export function corsHeaders(origin) {
-  const allowed = ALLOWED_ORIGINS.includes(origin);
+  const allowed = isAllowedOrigin(origin);
 
   return {
     'Access-Control-Allow-Origin': allowed ? origin : ALLOWED_ORIGINS[0],

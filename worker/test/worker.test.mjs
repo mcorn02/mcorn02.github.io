@@ -78,6 +78,21 @@ await check('honeypot filled → 200 but NO write', async () => {
   assert(airtableCalls.length === 0, 'honeypot submission was written to Airtable');
 });
 
+// A password manager can fill the off-screen honeypot for a real visitor. The
+// drop is intentional, but it must leave a trace or that lead is unrecoverable.
+await check('honeypot drop is logged, not silent', async () => {
+  const warnings = [];
+  const realWarn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    await post({ ...valid, website: 'http://spam.example' });
+  } finally {
+    console.warn = realWarn;
+  }
+  assert(warnings.length === 1, `expected 1 warning, got ${warnings.length}`);
+  assert(warnings[0].includes('jane@example.com'), 'warning omits the lost email');
+});
+
 await check('an immediate submit still writes (restored draft, no timing gate)', async () => {
   const r = await post({ ...valid, renderedAt: Date.now() });
   assert((await r.json()).success === true, 'rejected an instant submit');
@@ -101,6 +116,34 @@ await check('disallowed origin is not echoed back', async () => {
     env
   );
   assert(r.headers.get('Access-Control-Allow-Origin') !== 'https://evil.example', 'echoed evil origin');
+});
+
+// CORS headers are advisory — only a browser honours them. These cover the
+// server-side enforcement, which is what actually protects the base.
+await check('POST from a disallowed origin → 403, no write', async () => {
+  const r = await worker.fetch(
+    new Request('https://w.dev/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+      body: JSON.stringify(valid),
+    }),
+    env
+  );
+  assert(r.status === 403, `status ${r.status}`);
+  assert(airtableCalls.length === 0, 'wrote a row for a disallowed origin');
+});
+
+await check('POST with no Origin header (curl, server-side client) → 403, no write', async () => {
+  const r = await worker.fetch(
+    new Request('https://w.dev/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(valid),
+    }),
+    env
+  );
+  assert(r.status === 403, `status ${r.status}`);
+  assert(airtableCalls.length === 0, 'wrote a row for an origin-less request');
 });
 
 await check('malformed JSON → 400', async () => {

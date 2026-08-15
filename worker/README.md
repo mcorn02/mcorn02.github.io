@@ -108,8 +108,13 @@ cleared once the lead is sent.
   may post. Update `ALLOWED_ORIGINS` if the site moves to a custom domain.
 - **Honeypot** — the `website` field is hidden from humans. If it is filled,
   the Worker returns success and writes nothing.
-- **Timing check** — submissions under 2s after page render are rejected.
 - **Rate limit** — 5 requests/minute per IP via the `RATE_LIMITER` binding.
   If the binding is unavailable on your plan, delete the `[[unsafe.bindings]]`
   block (the Worker degrades gracefully) and add a WAF rate-limiting rule on
   the Worker route in the Cloudflare dashboard instead.
+
+There is deliberately **no timing check**. An earlier version rejected
+submissions made under 2s after page render, which silently discarded real
+leads: the form restores a saved draft, so a returning visitor lands on a
+filled-in form and can legitimately submit in well under the threshold. See the
+note in `src/validate.js`.

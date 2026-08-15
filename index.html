@@ -137,7 +137,12 @@
       // Reveal step 2 once the required fields are valid. Once shown it stays
       // shown — re-hiding on edit would feel like the form is fighting the user.
       function maybeRevealStep2() {
-        if (!step2.hidden || !step1Complete()) return;
+        // Guard on the class, not on `hidden`. `hidden` is cleared a frame
+        // before `.is-visible` is added, so guarding on it meant a dropped
+        // rAF callback (page frozen or discarded on mobile Safari) left step 2
+        // permanently un-hidden but still at max-height:0 — no company field
+        // and no submit button, with no way to recover.
+        if (step2.classList.contains('is-visible') || !step1Complete()) return;
         step2.hidden = false;
         // Next frame, so the transition has a start state to animate from.
         requestAnimationFrame(() => step2.classList.add('is-visible'));
@@ -204,13 +209,21 @@
       }
 
       Object.keys(fields).forEach((key) => {
-        fields[key].addEventListener('input', () => {
+        const onEdit = () => {
           maybeRevealStep2();
           writeDraft({ [key]: fields[key].value });
-        });
+        };
+        fields[key].addEventListener('input', onEdit);
+        // Password managers and some autofill paths populate fields without
+        // firing `input`. Without this, a visitor could end up looking at a
+        // filled-in name and email and no submit button.
+        fields[key].addEventListener('change', onEdit);
       });
 
       restoreDraft();
+
+      // Back/forward cache restores field values without firing either event.
+      window.addEventListener('pageshow', maybeRevealStep2);
 
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -230,10 +243,17 @@
         submit.disabled = true;
         submit.textContent = 'Sending…';
 
+        // Without a deadline a stalled mobile connection leaves the button
+        // disabled and reading "Sending…" indefinitely, with no error and no
+        // way to retry.
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+
         try {
           const response = await fetch(WORKER_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
             body: JSON.stringify({
               ...currentValues(),
               website: honeypot.value
@@ -242,7 +262,10 @@
 
           const result = await response.json().catch(() => ({ success: false, error: null }));
 
-          if (result.success) {
+          // A 2xx means the row was written even if the body did not parse.
+          // Treating that as failure would prompt a resubmit and duplicate the
+          // lead, so trust the status code when the envelope is unreadable.
+          if (result.success || (response.ok && result.error === null)) {
             clearDraft();
             form.hidden = true;
             successEl.hidden = false;
@@ -252,8 +275,13 @@
           showError(result.error || 'Something went wrong. Please try again.');
         } catch (err) {
           console.error('Lead submission failed:', err);
-          showError("Couldn't reach the server. Please check your connection or email me directly.");
+          showError(
+            err.name === 'AbortError'
+              ? 'That took too long. Please check your connection and try again.'
+              : "Couldn't reach the server. Please check your connection or email me directly."
+          );
         } finally {
+          clearTimeout(timeout);
           submit.disabled = false;
           submit.textContent = "Let's talk →";
         }
