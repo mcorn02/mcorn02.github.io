@@ -21,7 +21,7 @@ const post = (body, method = 'POST') =>
     env
   );
 
-const valid = { firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', company: 'Acme', renderedAt: 0 };
+const valid = { firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', company: 'Acme' };
 
 let failures = 0;
 async function check(name, fn) {
@@ -78,15 +78,10 @@ await check('honeypot filled → 200 but NO write', async () => {
   assert(airtableCalls.length === 0, 'honeypot submission was written to Airtable');
 });
 
-await check('too-fast submission → 200 but NO write', async () => {
-  const r = await post({ ...valid, renderedAt: Date.now() - 100 });
-  assert((await r.json()).success === true, 'should look successful');
-  assert(airtableCalls.length === 0, 'fast submission was written');
-});
-
-await check('slow-enough submission → writes', async () => {
-  await post({ ...valid, renderedAt: Date.now() - 60000 });
-  assert(airtableCalls.length === 1, 'legitimate slow fill was rejected');
+await check('an immediate submit still writes (restored draft, no timing gate)', async () => {
+  const r = await post({ ...valid, renderedAt: Date.now() });
+  assert((await r.json()).success === true, 'rejected an instant submit');
+  assert(airtableCalls.length === 1, 'a fast but genuine submission was silently dropped');
 });
 
 await check('GET → 405', async () => {

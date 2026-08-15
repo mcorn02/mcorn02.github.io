@@ -126,9 +126,6 @@
       const company = document.getElementById('lead-company');
       const honeypot = document.getElementById('lead-website');
 
-      // Stamped at load so the Worker can reject submissions filled impossibly fast.
-      const renderedAt = Date.now();
-
       const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
       function step1Complete() {
@@ -239,8 +236,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               ...currentValues(),
-              website: honeypot.value,
-              renderedAt: renderedAt
+              website: honeypot.value
             })
           });
 

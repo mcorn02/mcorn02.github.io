@@ -33,6 +33,13 @@
   padding: 0;
 }
 
+/* The UA rule for [hidden] is display:none at low specificity, so any element
+   given an explicit display (e.g. .lead-form { display: flex }) stays visible
+   when hidden is set. This makes the attribute mean what it says. */
+[hidden] {
+  display: none !important;
+}
+
 :root {
   --bg:          #FAF9F7;
   --surface:     rgba(250, 249, 247, 0.82);

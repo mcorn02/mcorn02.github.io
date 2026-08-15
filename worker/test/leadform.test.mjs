@@ -207,7 +207,6 @@ await check('successful submit sends once, clears the draft, shows thank-you', a
   const sent = requests[0];
   assert(sent.firstName === 'Jane' && sent.lastName === 'Doe', 'names not sent');
   assert(sent.email === 'jane@example.com' && sent.company === 'Acme', 'email/company not sent');
-  assert(typeof sent.renderedAt === 'number', 'timing stamp missing');
   assert(store['mc-lead-draft'] === undefined, 'draft survived a successful submit');
   assert(els['lead-form'].hidden === true, 'form still visible');
   assert(els['lead-success'].hidden === false, 'success message not shown');
