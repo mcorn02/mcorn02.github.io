@@ -12,3 +12,8 @@ agents/
 *.jpg
 *.png
 CLAUDE.md
+
+# Cloudflare Worker
+worker/node_modules/
+worker/.dev.vars
+.wrangler/

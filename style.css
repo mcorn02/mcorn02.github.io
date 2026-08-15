@@ -33,6 +33,13 @@
   padding: 0;
 }
 
+/* The UA rule for [hidden] is display:none at low specificity, so any element
+   given an explicit display (e.g. .lead-form { display: flex }) stays visible
+   when hidden is set. This makes the attribute mean what it says. */
+[hidden] {
+  display: none !important;
+}
+
 :root {
   --bg:          #FAF9F7;
   --surface:     rgba(250, 249, 247, 0.82);
@@ -42,6 +49,7 @@
   --accent:      #0091ff;
   --accent-soft: rgba(0, 145, 255, 0.10);
   --border:      rgba(0, 0, 0, 0.08);
+  --error:       #C0392B;
   --radius:      10px;
   --nav-h:       56px;
   --max-w:       1100px;
@@ -283,29 +291,33 @@ img {
   z-index: 2;
 }
 
-.hero-greeting {
-  font-size: clamp(2.8rem, 6vw, 4.5rem);
+/* Sized smaller than a short greeting would be: this is a full sentence, so
+   it needs to wrap to 2–3 lines rather than dominate the viewport. */
+.hero-headline {
+  font-size: clamp(2.1rem, 4.6vw, 3.4rem);
   font-weight: 700;
   color: var(--text-head);
   letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin-bottom: 1.1rem;
+  line-height: 1.12;
+  /* ch scales with font-size, so the line length stays balanced as the
+     clamp() shrinks the headline on narrow screens. */
+  max-width: 18ch;
+  margin: 0 auto 1.1rem;
+  text-wrap: balance;
 }
 
 .hero-sub {
-  font-size: clamp(1rem, 2vw, 1.2rem);
+  font-size: clamp(1rem, 2vw, 1.15rem);
   font-weight: 400;
   color: var(--text-body);
   letter-spacing: 0.01em;
+  max-width: 46ch;
+  margin: 0 auto;
+  text-wrap: pretty;
 }
 
-.hero-links {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  margin-top: 2.5rem;
-}
-
+/* Outlined pill. Named for its original home in the hero; now used in
+   .intro-actions after the lead form took over that space. */
 .hero-link {
   padding: 0.65rem 1.5rem;
   border: 1px solid var(--border);
@@ -339,8 +351,10 @@ img {
 
 /* ── Intro Section (index) ───────────────────────────────── */
 
+/* Holds only the three action pills now that the bio moved into the hero,
+   so it is centered to match and given less vertical room than a prose block. */
 .intro-section {
-  padding: 5rem 2rem;
+  padding: 3.5rem 2rem;
 }
 
 .intro-wrap {
@@ -348,14 +362,8 @@ img {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 2rem;
-}
-
-.intro-bio {
-  font-size: clamp(1rem, 1.8vw, 1.15rem);
-  color: var(--text-body);
-  line-height: 1.75;
 }
 
 .intro-cta {
@@ -372,6 +380,134 @@ img {
 
 .intro-cta:hover {
   opacity: 0.85;
+}
+
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/* ── Lead form (index hero) ──────────────────────────────── */
+
+.lead-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 420px;
+  margin: 2.25rem auto 0;
+  text-align: left;
+}
+
+.lead-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* Frosted glass, matching .hero-link, so fields sit over the blobs rather
+   than reading as an opaque form pasted on top. */
+.lead-form input {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--text-head);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.lead-form input::placeholder {
+  color: var(--text-muted);
+}
+
+.lead-form input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Second step: revealed once name + email are valid. max-height rather than
+   height:auto, which is not animatable. */
+.lead-step-2 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.35s ease, max-height 0.35s ease;
+}
+
+.lead-step-2.is-visible {
+  opacity: 1;
+  /* Generous rather than snug, and in rem so it scales with the root font.
+     The content is ~8.5rem; a fixed 200px clipped the submit button entirely
+     for anyone using a large base font or heavy page zoom, since the box is
+     overflow:hidden. Overshooting only makes the transition finish early. */
+  max-height: 30rem;
+}
+
+.lead-submit {
+  align-self: flex-start;
+  padding: 0.65rem 1.5rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.lead-submit:hover {
+  opacity: 0.85;
+}
+
+.lead-submit:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.lead-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Honeypot: off-screen, not display:none — some bots skip hidden fields. */
+.lead-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.lead-error {
+  font-size: 0.85rem;
+  color: var(--error);
+}
+
+.lead-success {
+  max-width: 420px;
+  margin: 2.25rem auto 0;
+  font-size: 1rem;
+  color: var(--text-head);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lead-step-2 {
+    transition: none;
+  }
 }
 
 /* ── Section layout ──────────────────────────────────────── */
@@ -832,6 +968,10 @@ footer {
 
   .blob-3 {
     display: none;
+  }
+
+  .lead-row {
+    grid-template-columns: 1fr;
   }
 }
 

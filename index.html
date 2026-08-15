@@ -35,23 +35,47 @@
       </div>
 
       <div class="hero-content">
-        <h1 class="hero-greeting">Hello, I'm Michael Corn<span class="hero-accent-dot"></span></h1>
-        <p class="hero-sub">AI Engineer, Researcher &amp; Builder</p>
-        <div class="hero-links">
-          <a href="projects.html" class="hero-link">What I'm working on</a>
-          <a href="about.html" class="hero-link">About me</a>
-        </div>
+        <h1 class="hero-headline">Websites, data tooling, and AI products for small businesses<span class="hero-accent-dot"></span></h1>
+        <p class="hero-sub">
+          I'm Michael Corn &mdash; I build custom software for small teams in San Diego and beyond.
+          Tell me about your business and I'll show you what's possible.
+        </p>
+
+        <form class="lead-form" id="lead-form" novalidate>
+          <div class="lead-row">
+            <input type="text" name="firstName" id="lead-first" placeholder="First name" aria-label="First name" autocomplete="given-name" maxlength="200" required />
+            <input type="text" name="lastName" id="lead-last" placeholder="Last name" aria-label="Last name" autocomplete="family-name" maxlength="200" required />
+          </div>
+          <input type="email" name="email" id="lead-email" placeholder="Email" aria-label="Email" autocomplete="email" maxlength="200" required />
+
+          <div class="lead-step-2" id="lead-step-2" hidden>
+            <input type="text" name="company" id="lead-company" placeholder="Company" aria-label="Company" autocomplete="organization" maxlength="200" required />
+            <button type="submit" class="lead-submit" id="lead-submit">Let's talk &rarr;</button>
+          </div>
+
+          <!-- Honeypot: off-screen rather than display:none, which some bots skip -->
+          <div class="lead-hp" aria-hidden="true">
+            <label for="lead-website">Website</label>
+            <input type="text" name="website" id="lead-website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <p class="lead-error" id="lead-error" role="alert" hidden></p>
+        </form>
+
+        <p class="lead-success" id="lead-success" role="status" hidden>
+          Thanks &mdash; I'll be in touch shortly.
+        </p>
       </div>
 
     </section>
 
     <section class="intro-section">
       <div class="intro-wrap">
-        <p class="intro-bio">
-          I help businesses in San Diego and beyond move faster with AI — sharper pipelines,
-          better data tooling, and products built from scratch. Learn how your company can benefit from AI.
-        </p>
-        <a href="https://linkedin.com/in/michael-corn" class="intro-cta">Reach out →</a>
+        <div class="intro-actions">
+          <a href="https://linkedin.com/in/michael-corn" class="intro-cta">Reach out →</a>
+          <a href="projects.html" class="hero-link">What I'm working on</a>
+          <a href="about.html" class="hero-link">About me</a>
+        </div>
       </div>
     </section>
   </main>
@@ -74,12 +98,195 @@
     <span>&copy; 2025 Michael Corn</span>
   </footer>
 
+
   <script>
     // Frosted nav on scroll
     const nav = document.getElementById('nav');
     window.addEventListener('scroll', () => {
       nav.classList.toggle('scrolled', window.scrollY > 10);
     });
+  </script>
+
+  <script>
+    // ── Lead form ──────────────────────────────────────────
+    // Posts to a Cloudflare Worker that holds the Airtable token server-side.
+    // Deployed from worker/ — see worker/README.md.
+    const WORKER_URL = 'https://corn-leads.mcorn.workers.dev';
+
+    (function () {
+      const form = document.getElementById('lead-form');
+      const step2 = document.getElementById('lead-step-2');
+      const submit = document.getElementById('lead-submit');
+      const errorEl = document.getElementById('lead-error');
+      const successEl = document.getElementById('lead-success');
+
+      const first = document.getElementById('lead-first');
+      const last = document.getElementById('lead-last');
+      const email = document.getElementById('lead-email');
+      const company = document.getElementById('lead-company');
+      const honeypot = document.getElementById('lead-website');
+
+      const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+
+      function step1Complete() {
+        return first.value.trim() !== '' &&
+               last.value.trim() !== '' &&
+               EMAIL_PATTERN.test(email.value.trim());
+      }
+
+      // Reveal step 2 once the required fields are valid. Once shown it stays
+      // shown — re-hiding on edit would feel like the form is fighting the user.
+      function maybeRevealStep2() {
+        // Guard on the class, not on `hidden`. `hidden` is cleared a frame
+        // before `.is-visible` is added, so guarding on it meant a dropped
+        // rAF callback (page frozen or discarded on mobile Safari) left step 2
+        // permanently un-hidden but still at max-height:0 — no company field
+        // and no submit button, with no way to recover.
+        if (step2.classList.contains('is-visible') || !step1Complete()) return;
+        step2.hidden = false;
+        // Next frame, so the transition has a start state to animate from.
+        requestAnimationFrame(() => step2.classList.add('is-visible'));
+      }
+
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      }
+
+      // ── Draft persistence ────────────────────────────────
+      // Keeps what's been typed so a refresh or a trip to another page doesn't
+      // wipe the form. Cleared once the lead is submitted successfully.
+      const DRAFT_KEY = 'mc-lead-draft';
+      const fields = { firstName: first, lastName: last, email: email, company: company };
+
+      function currentValues() {
+        return {
+          firstName: first.value.trim(),
+          lastName: last.value.trim(),
+          email: email.value.trim(),
+          company: company.value.trim()
+        };
+      }
+
+      // localStorage throws in private mode and when quota is exhausted, so
+      // every access is guarded — a failed draft save must not break the form.
+      function readDraft() {
+        try {
+          return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function writeDraft(patch) {
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...readDraft(), ...patch }));
+        } catch (err) {
+          /* Draft persistence is a convenience; ignore storage failures. */
+        }
+      }
+
+      function clearDraft() {
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+        } catch (err) {
+          /* no-op */
+        }
+      }
+
+      function restoreDraft() {
+        const draft = readDraft();
+        Object.keys(fields).forEach((key) => {
+          if (typeof draft[key] === 'string') fields[key].value = draft[key];
+        });
+
+        // Reveal step 2 without animating: this runs before first paint, so
+        // the restored form appears complete rather than sliding open on load.
+        if (step1Complete()) {
+          step2.hidden = false;
+          step2.classList.add('is-visible');
+        }
+      }
+
+      Object.keys(fields).forEach((key) => {
+        const onEdit = () => {
+          maybeRevealStep2();
+          writeDraft({ [key]: fields[key].value });
+        };
+        fields[key].addEventListener('input', onEdit);
+        // Password managers and some autofill paths populate fields without
+        // firing `input`. Without this, a visitor could end up looking at a
+        // filled-in name and email and no submit button.
+        fields[key].addEventListener('change', onEdit);
+      });
+
+      restoreDraft();
+
+      // Back/forward cache restores field values without firing either event.
+      window.addEventListener('pageshow', maybeRevealStep2);
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        errorEl.hidden = true;
+
+        if (!step1Complete()) {
+          showError('Please fill in your name and a valid email.');
+          return;
+        }
+
+        if (company.value.trim() === '') {
+          showError('Please enter your company.');
+          company.focus();
+          return;
+        }
+
+        submit.disabled = true;
+        submit.textContent = 'Sending…';
+
+        // Without a deadline a stalled mobile connection leaves the button
+        // disabled and reading "Sending…" indefinitely, with no error and no
+        // way to retry.
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+
+        try {
+          const response = await fetch(WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              ...currentValues(),
+              website: honeypot.value
+            })
+          });
+
+          const result = await response.json().catch(() => ({ success: false, error: null }));
+
+          // A 2xx means the row was written even if the body did not parse.
+          // Treating that as failure would prompt a resubmit and duplicate the
+          // lead, so trust the status code when the envelope is unreadable.
+          if (result.success || (response.ok && result.error === null)) {
+            clearDraft();
+            form.hidden = true;
+            successEl.hidden = false;
+            return;
+          }
+
+          showError(result.error || 'Something went wrong. Please try again.');
+        } catch (err) {
+          console.error('Lead submission failed:', err);
+          showError(
+            err.name === 'AbortError'
+              ? 'That took too long. Please check your connection and try again.'
+              : "Couldn't reach the server. Please check your connection or email me directly."
+          );
+        } finally {
+          clearTimeout(timeout);
+          submit.disabled = false;
+          submit.textContent = "Let's talk →";
+        }
+      });
+    })();
   </script>
 
   <script type="speculationrules">
