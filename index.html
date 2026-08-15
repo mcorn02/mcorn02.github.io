@@ -110,8 +110,8 @@
   <script>
     // ── Lead form ──────────────────────────────────────────
     // Posts to a Cloudflare Worker that holds the Airtable token server-side.
-    // Replace after `wrangler deploy` prints the live URL. See worker/README.md.
-    const WORKER_URL = 'https://corn-leads.REPLACE_ME.workers.dev';
+    // Deployed from worker/ — see worker/README.md.
+    const WORKER_URL = 'https://corn-leads.mcorn.workers.dev';
 
     (function () {
       const form = document.getElementById('lead-form');
