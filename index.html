@@ -60,6 +60,13 @@
           </div>
 
           <p class="lead-error" id="lead-error" role="alert" hidden></p>
+
+          <!-- CCPA notice at collection: shown at the point of collection,
+               not buried in a banner the visitor may have dismissed. -->
+          <p class="lead-consent">
+            I use your name, email, and company only to reply about your project &mdash; never sold or shared.
+            <button type="button" class="lead-consent-link" id="privacy-open">How your info is stored</button>
+          </p>
         </form>
 
         <p class="lead-success" id="lead-success" role="status" hidden>
@@ -97,6 +104,22 @@
     </div>
     <span>&copy; 2025 Michael Corn</span>
   </footer>
+
+  <!-- Storage notice. Non-blocking by design: this site sets no cookies and
+       loads no trackers, so there is nothing to gate behind consent. It
+       discloses what is stored and offers a real opt-out. -->
+  <div class="privacy-banner" id="privacy-banner" role="region" aria-label="Privacy notice" hidden>
+    <p class="privacy-banner-text">
+      <strong>No cookies, no tracking.</strong>
+      To save you retyping, anything you enter in the contact form is kept in your browser.
+      Once you've entered a valid email, those details are also sent to me &mdash; so I can follow up
+      even if you don't finish the form.
+    </p>
+    <div class="privacy-banner-actions">
+      <button type="button" class="privacy-btn privacy-btn-primary" id="privacy-accept">Got it</button>
+      <button type="button" class="privacy-btn" id="privacy-optout">Don't save what I type</button>
+    </div>
+  </div>
 
   <script>
     // Frosted nav on scroll
@@ -154,7 +177,23 @@
       // Keeps what's been typed so a refresh or a trip to another page doesn't
       // wipe the form. Cleared once the lead is submitted successfully.
       const DRAFT_KEY = 'mc-lead-draft';
+      // 'ok' = notice acknowledged, 'optout' = visitor declined all saving.
+      const PRIVACY_KEY = 'mc-privacy-choice';
       const fields = { firstName: first, lastName: last, email: email, company: company };
+
+      function privacyChoice() {
+        try {
+          return localStorage.getItem(PRIVACY_KEY);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      // Opting out disables both the local draft and the autosave to Airtable.
+      // Nothing is retained beyond the current page view.
+      function optedOut() {
+        return privacyChoice() === 'optout';
+      }
 
       function currentValues() {
         return {
@@ -176,6 +215,7 @@
       }
 
       function writeDraft(patch) {
+        if (optedOut()) return;
         try {
           localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...readDraft(), ...patch }));
         } catch (err) {
@@ -227,6 +267,8 @@
       }
 
       async function autosave() {
+        if (optedOut()) return;
+
         const values = currentValues();
         if (!EMAIL_PATTERN.test(values.email)) return;
 
@@ -279,6 +321,49 @@
           autosave();
         }
       });
+
+      // ── Privacy notice ───────────────────────────────────
+      const banner = document.getElementById('privacy-banner');
+      const acceptBtn = document.getElementById('privacy-accept');
+      const optoutBtn = document.getElementById('privacy-optout');
+      const openLink = document.getElementById('privacy-open');
+
+      function setPrivacyChoice(choice) {
+        try {
+          localStorage.setItem(PRIVACY_KEY, choice);
+        } catch (err) {
+          /* If storage is unavailable the banner simply reappears next visit. */
+        }
+      }
+
+      function hideBanner() {
+        banner.hidden = true;
+        banner.classList.remove('is-visible');
+      }
+
+      function showBanner() {
+        banner.hidden = false;
+        requestAnimationFrame(() => banner.classList.add('is-visible'));
+      }
+
+      acceptBtn.addEventListener('click', () => {
+        setPrivacyChoice('ok');
+        hideBanner();
+      });
+
+      optoutBtn.addEventListener('click', () => {
+        setPrivacyChoice('optout');
+        // Honour the choice retroactively: discard anything already stored.
+        clearDraft();
+        lastSaved = '';
+        clearTimeout(autosaveTimer);
+        hideBanner();
+      });
+
+      // Lets someone who already dismissed the notice reopen it to opt out.
+      openLink.addEventListener('click', showBanner);
+
+      if (privacyChoice() === null) showBanner();
 
       restoreDraft();
 

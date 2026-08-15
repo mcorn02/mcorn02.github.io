@@ -493,8 +493,124 @@ img {
   font-weight: 500;
 }
 
+/* Notice at collection, sitting with the form rather than in the banner. */
+.lead-consent {
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.lead-consent-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--text-body);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.lead-consent-link:hover {
+  color: var(--accent);
+}
+
+.lead-consent-link:focus-visible {
+  outline: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ── Privacy banner ──────────────────────────────────────── */
+
+.privacy-banner {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  right: 1rem;
+  z-index: 50;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.09);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.privacy-banner.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.privacy-banner-text {
+  flex: 1 1 260px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.privacy-banner-text strong {
+  color: var(--text-head);
+  font-weight: 600;
+}
+
+.privacy-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.privacy-btn {
+  padding: 0.45rem 1rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-head);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s, color 0.2s, background 0.2s, opacity 0.2s;
+}
+
+.privacy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.privacy-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Both choices are equally reachable — no dark pattern where "accept" is a
+   button and the opt-out is a faint link. */
+.privacy-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.privacy-btn-primary:hover {
+  background: var(--accent);
+  color: #fff;
+  opacity: 0.85;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lead-step-2 {
+  .lead-step-2,
+  .privacy-banner {
     transition: none;
   }
 }

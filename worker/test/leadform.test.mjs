@@ -57,11 +57,13 @@ function buildHarness({ store = {} } = {}) {
   const ids = [
     'lead-form', 'lead-step-2', 'lead-submit', 'lead-error', 'lead-success',
     'lead-first', 'lead-last', 'lead-email', 'lead-company', 'lead-website',
+    'privacy-banner', 'privacy-accept', 'privacy-optout', 'privacy-open',
   ];
   const els = Object.fromEntries(ids.map((id) => [id, new El(id)]));
   els['lead-step-2'].hidden = true;
   els['lead-success'].hidden = true;
   els['lead-error'].hidden = true;
+  els['privacy-banner'].hidden = true;
 
   const requests = [];
   let nextId = 0;
@@ -280,6 +282,82 @@ await check('failed submit keeps the draft and re-enables the button', async () 
   assert(els['lead-error'].hidden === false, 'no error surfaced to the visitor');
   assert(els['lead-submit'].disabled === false, 'button left disabled after a failure');
   assert(store['mc-lead-draft'] !== undefined, "cleared the visitor's draft on failure");
+});
+
+// ── Privacy notice / opt-out ───────────────────────────────
+
+await check('banner shows on a first visit, hides once acknowledged', async () => {
+  const { els, store } = buildHarness();
+  await sleep(10);
+  assert(els['privacy-banner'].hidden === false, 'banner not shown to a new visitor');
+  assert(els['privacy-banner'].classList.contains('is-visible'), 'no transition class');
+
+  await els['privacy-accept'].fire('click');
+  assert(els['privacy-banner'].hidden === true, 'banner still visible after Got it');
+  assert(store['mc-privacy-choice'] === 'ok', `choice not stored: ${store['mc-privacy-choice']}`);
+});
+
+await check('banner stays hidden on a return visit', async () => {
+  const { els } = buildHarness({ store: { 'mc-privacy-choice': 'ok' } });
+  await sleep(10);
+  assert(els['privacy-banner'].hidden === true, 'banner reappeared after acknowledgement');
+});
+
+await check('opt-out stops the draft being written', async () => {
+  const { els, store } = buildHarness();
+  await els['privacy-optout'].fire('click');
+  assert(store['mc-privacy-choice'] === 'optout', 'choice not stored');
+
+  await els['lead-first'].type('Jane');
+  await els['lead-email'].type('jane@example.com');
+  assert(store['mc-lead-draft'] === undefined, 'draft written despite opt-out');
+});
+
+await check('opt-out stops the autosave to Airtable', async () => {
+  const { els, requests } = buildHarness();
+  await els['privacy-optout'].fire('click');
+
+  await els['lead-email'].type('jane@example.com');
+  await els['lead-company'].type('Acme');
+  await sleep(AUTOSAVE_WAIT);
+  assert(requests.length === 0, `autosaved ${requests.length} time(s) despite opt-out`);
+});
+
+await check('opt-out discards data already stored', async () => {
+  const { els, store } = buildHarness();
+  await els['lead-first'].type('Jane');
+  await els['lead-email'].type('jane@example.com');
+  await sleep(AUTOSAVE_WAIT);
+  assert(store['mc-lead-draft'] !== undefined, 'setup: nothing was stored');
+
+  await els['privacy-optout'].fire('click');
+  assert(store['mc-lead-draft'] === undefined, 'opt-out left earlier data in storage');
+});
+
+await check('opt-out still allows an explicit submit', async () => {
+  const { els, requests } = buildHarness();
+  await els['privacy-optout'].fire('click');
+
+  await els['lead-first'].type('Jane');
+  await els['lead-last'].type('Doe');
+  await els['lead-email'].type('jane@example.com');
+  await els['lead-company'].type('Acme');
+  await els['lead-form'].fire('submit');
+  await sleep(50);
+
+  assert(requests.length === 1, `expected the submit to send, got ${requests.length} request(s)`);
+  assert(requests[0].partial !== true, 'submit was marked partial');
+  assert(els['lead-success'].hidden === false, 'success not shown');
+});
+
+await check('the notice link reopens the banner after dismissal', async () => {
+  const { els } = buildHarness({ store: { 'mc-privacy-choice': 'ok' } });
+  await sleep(10);
+  assert(els['privacy-banner'].hidden === true, 'setup: banner should start hidden');
+
+  await els['privacy-open'].fire('click');
+  await sleep(10);
+  assert(els['privacy-banner'].hidden === false, 'link did not reopen the notice');
 });
 
 console.log(failures === 0 ? '\nAll checks passed.' : `\n${failures} check(s) failed.`);
