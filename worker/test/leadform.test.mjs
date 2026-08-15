@@ -57,28 +57,17 @@ function buildHarness({ store = {} } = {}) {
   const ids = [
     'lead-form', 'lead-step-2', 'lead-submit', 'lead-error', 'lead-success',
     'lead-first', 'lead-last', 'lead-email', 'lead-company', 'lead-website',
-    'privacy-banner', 'privacy-accept', 'privacy-optout', 'privacy-open',
   ];
   const els = Object.fromEntries(ids.map((id) => [id, new El(id)]));
   els['lead-step-2'].hidden = true;
   els['lead-success'].hidden = true;
   els['lead-error'].hidden = true;
-  els['privacy-banner'].hidden = true;
 
   const requests = [];
-  let nextId = 0;
   const responder = {
     fn: async (url, init) => {
-      const body = JSON.parse(init.body);
-      requests.push(body);
-      return {
-        json: async () => ({
-          success: true,
-          error: null,
-          recordId: `recTEST${String(++nextId).padStart(9, '0')}`,
-          recordSig: 'sig-' + nextId,
-        }),
-      };
+      requests.push(JSON.parse(init.body));
+      return { json: async () => ({ success: true, error: null }) };
     },
   };
 
@@ -107,7 +96,6 @@ function buildHarness({ store = {} } = {}) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const AUTOSAVE_WAIT = 1700; // debounce is 1500ms
 
 let failures = 0;
 async function check(name, fn) {
@@ -142,6 +130,16 @@ await check('step 2 stays hidden until name + valid email are present', async ()
   assert(els['lead-step-2'].classList.contains('is-visible'), 'transition class not applied');
 });
 
+await check('nothing is sent to the server before submit', async () => {
+  const { els, requests } = buildHarness();
+  await els['lead-first'].type('Jane');
+  await els['lead-last'].type('Doe');
+  await els['lead-email'].type('jane@example.com');
+  await els['lead-company'].type('Acme');
+  await sleep(1800); // longer than any plausible debounce
+  assert(requests.length === 0, `sent ${requests.length} request(s) before submit`);
+});
+
 await check('draft is written to localStorage as the visitor types', async () => {
   const { els, store } = buildHarness();
   await els['lead-first'].type('Jane');
@@ -172,70 +170,6 @@ await check('corrupt draft in storage does not break the form', async () => {
   assert(els['lead-first'].value === 'Jane', 'form unusable after a corrupt draft');
 });
 
-await check('autosave fires only after a valid email, and is debounced', async () => {
-  const { els, requests } = buildHarness();
-  await els['lead-first'].type('Jane');
-  await sleep(AUTOSAVE_WAIT);
-  assert(requests.length === 0, 'autosaved without an email');
-
-  await els['lead-email'].type('jane@example.com');
-  assert(requests.length === 0, 'autosaved immediately instead of debouncing');
-  await sleep(AUTOSAVE_WAIT);
-  assert(requests.length === 1, `expected 1 autosave, got ${requests.length}`);
-  assert(requests[0].partial === true, 'autosave not marked partial');
-  assert(requests[0].email === 'jane@example.com', 'wrong email sent');
-});
-
-await check('rapid typing collapses into a single autosave', async () => {
-  const { els, requests } = buildHarness();
-  await els['lead-email'].type('jane@example.com');
-  for (const c of ['A', 'Ac', 'Acm', 'Acme']) {
-    await els['lead-company'].type(c);
-    await sleep(50);
-  }
-  await sleep(AUTOSAVE_WAIT);
-  assert(requests.length === 1, `expected 1 autosave, got ${requests.length}`);
-  assert(requests[0].company === 'Acme', 'sent a stale value');
-});
-
-await check('record ref is stored and replayed so one visitor = one row', async () => {
-  const { els, requests, store } = buildHarness();
-  await els['lead-email'].type('jane@example.com');
-  await sleep(AUTOSAVE_WAIT);
-
-  const draft = JSON.parse(store['mc-lead-draft']);
-  assert(draft.recordId && draft.recordSig, 'record ref not persisted');
-  assert(requests[0].recordId === undefined, 'sent a record ID on the first save');
-
-  await els['lead-company'].type('Acme');
-  await sleep(AUTOSAVE_WAIT);
-  assert(requests.length === 2, `expected 2 autosaves, got ${requests.length}`);
-  assert(requests[1].recordId === draft.recordId, 'did not replay the record ID');
-  assert(requests[1].recordSig === draft.recordSig, 'did not replay the signature');
-});
-
-await check('unchanged values do not trigger a redundant autosave', async () => {
-  const { els, requests } = buildHarness();
-  await els['lead-email'].type('jane@example.com');
-  await sleep(AUTOSAVE_WAIT);
-  assert(requests.length === 1, 'setup failed');
-
-  await els['lead-email'].type('jane@example.com'); // retyped, same value
-  await sleep(AUTOSAVE_WAIT);
-  assert(requests.length === 1, `resent unchanged values (${requests.length} calls)`);
-});
-
-await check('leaving the page flushes a pending autosave', async () => {
-  const { els, requests, sandbox, docListeners } = buildHarness();
-  await els['lead-email'].type('jane@example.com');
-  assert(requests.length === 0, 'saved before the debounce elapsed');
-
-  sandbox.document.visibilityState = 'hidden';
-  for (const fn of docListeners.visibilitychange || []) await fn();
-  await sleep(50);
-  assert(requests.length === 1, 'pending autosave was lost when the visitor left');
-});
-
 await check('submit is blocked when company is empty', async () => {
   const { els, requests } = buildHarness();
   els['lead-first'].value = 'Jane';
@@ -248,20 +182,32 @@ await check('submit is blocked when company is empty', async () => {
   assert(els['lead-company'].focused === true, 'did not focus the offending field');
 });
 
-await check('successful submit clears the draft and shows the thank-you', async () => {
+await check('submit is blocked on a malformed email', async () => {
+  const { els, requests } = buildHarness();
+  els['lead-first'].value = 'Jane';
+  els['lead-last'].value = 'Doe';
+  els['lead-email'].value = 'nope';
+  els['lead-company'].value = 'Acme';
+  await els['lead-form'].fire('submit');
+  assert(requests.length === 0, 'submitted with a bad email');
+  assert(els['lead-error'].hidden === false, 'no error shown');
+});
+
+await check('successful submit sends once, clears the draft, shows thank-you', async () => {
   const { els, requests, store } = buildHarness();
   await els['lead-first'].type('Jane');
   await els['lead-last'].type('Doe');
   await els['lead-email'].type('jane@example.com');
   await els['lead-company'].type('Acme');
-  await sleep(AUTOSAVE_WAIT);
 
   await els['lead-form'].fire('submit');
   await sleep(50);
 
-  const final = requests[requests.length - 1];
-  assert(final.partial !== true, 'final submit was marked partial');
-  assert(final.recordId, 'submit did not carry the autosaved record ID');
+  assert(requests.length === 1, `expected 1 request, got ${requests.length}`);
+  const sent = requests[0];
+  assert(sent.firstName === 'Jane' && sent.lastName === 'Doe', 'names not sent');
+  assert(sent.email === 'jane@example.com' && sent.company === 'Acme', 'email/company not sent');
+  assert(typeof sent.renderedAt === 'number', 'timing stamp missing');
   assert(store['mc-lead-draft'] === undefined, 'draft survived a successful submit');
   assert(els['lead-form'].hidden === true, 'form still visible');
   assert(els['lead-success'].hidden === false, 'success message not shown');
@@ -284,80 +230,20 @@ await check('failed submit keeps the draft and re-enables the button', async () 
   assert(store['mc-lead-draft'] !== undefined, "cleared the visitor's draft on failure");
 });
 
-// ── Privacy notice / opt-out ───────────────────────────────
-
-await check('banner shows on a first visit, hides once acknowledged', async () => {
-  const { els, store } = buildHarness();
-  await sleep(10);
-  assert(els['privacy-banner'].hidden === false, 'banner not shown to a new visitor');
-  assert(els['privacy-banner'].classList.contains('is-visible'), 'no transition class');
-
-  await els['privacy-accept'].fire('click');
-  assert(els['privacy-banner'].hidden === true, 'banner still visible after Got it');
-  assert(store['mc-privacy-choice'] === 'ok', `choice not stored: ${store['mc-privacy-choice']}`);
-});
-
-await check('banner stays hidden on a return visit', async () => {
-  const { els } = buildHarness({ store: { 'mc-privacy-choice': 'ok' } });
-  await sleep(10);
-  assert(els['privacy-banner'].hidden === true, 'banner reappeared after acknowledgement');
-});
-
-await check('opt-out stops the draft being written', async () => {
-  const { els, store } = buildHarness();
-  await els['privacy-optout'].fire('click');
-  assert(store['mc-privacy-choice'] === 'optout', 'choice not stored');
-
-  await els['lead-first'].type('Jane');
-  await els['lead-email'].type('jane@example.com');
-  assert(store['mc-lead-draft'] === undefined, 'draft written despite opt-out');
-});
-
-await check('opt-out stops the autosave to Airtable', async () => {
-  const { els, requests } = buildHarness();
-  await els['privacy-optout'].fire('click');
-
-  await els['lead-email'].type('jane@example.com');
-  await els['lead-company'].type('Acme');
-  await sleep(AUTOSAVE_WAIT);
-  assert(requests.length === 0, `autosaved ${requests.length} time(s) despite opt-out`);
-});
-
-await check('opt-out discards data already stored', async () => {
-  const { els, store } = buildHarness();
-  await els['lead-first'].type('Jane');
-  await els['lead-email'].type('jane@example.com');
-  await sleep(AUTOSAVE_WAIT);
-  assert(store['mc-lead-draft'] !== undefined, 'setup: nothing was stored');
-
-  await els['privacy-optout'].fire('click');
-  assert(store['mc-lead-draft'] === undefined, 'opt-out left earlier data in storage');
-});
-
-await check('opt-out still allows an explicit submit', async () => {
-  const { els, requests } = buildHarness();
-  await els['privacy-optout'].fire('click');
-
+await check('server-side rejection is surfaced to the visitor', async () => {
+  const { els, responder } = buildHarness();
   await els['lead-first'].type('Jane');
   await els['lead-last'].type('Doe');
   await els['lead-email'].type('jane@example.com');
   await els['lead-company'].type('Acme');
+
+  responder.fn = async () => ({ json: async () => ({ success: false, error: 'Company is required.' }) });
   await els['lead-form'].fire('submit');
   await sleep(50);
 
-  assert(requests.length === 1, `expected the submit to send, got ${requests.length} request(s)`);
-  assert(requests[0].partial !== true, 'submit was marked partial');
-  assert(els['lead-success'].hidden === false, 'success not shown');
-});
-
-await check('the notice link reopens the banner after dismissal', async () => {
-  const { els } = buildHarness({ store: { 'mc-privacy-choice': 'ok' } });
-  await sleep(10);
-  assert(els['privacy-banner'].hidden === true, 'setup: banner should start hidden');
-
-  await els['privacy-open'].fire('click');
-  await sleep(10);
-  assert(els['privacy-banner'].hidden === false, 'link did not reopen the notice');
+  assert(els['lead-error'].hidden === false, 'server error not shown');
+  assert(els['lead-error'].textContent === 'Company is required.', `got: ${els['lead-error'].textContent}`);
+  assert(els['lead-success'].hidden === true, 'showed success despite a rejection');
 });
 
 console.log(failures === 0 ? '\nAll checks passed.' : `\n${failures} check(s) failed.`);

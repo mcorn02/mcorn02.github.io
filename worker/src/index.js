@@ -4,18 +4,11 @@
  * The site is static GitHub Pages, so it has nowhere safe to keep an Airtable
  * token. This Worker holds it as a secret, validates submissions, and writes
  * the row on the site's behalf.
- *
- * Two request shapes:
- *   { partial: true, ... }  autosave while the visitor types — creates or
- *                           updates a row marked "Partial"
- *   { ... }                 the visitor pressed submit — promotes that row to
- *                           "Complete", or creates it outright
  */
 
-import { corsHeaders, jsonResponse, ok, fail } from './cors.js';
-import { validateLead, validatePartial, readRecordRef } from './validate.js';
-import { createLead, updateLead, STATUS_PARTIAL, STATUS_COMPLETE } from './airtable.js';
-import { signRecordId, verifyRecordId } from './sign.js';
+import { corsHeaders, ok, fail } from './cors.js';
+import { validateLead } from './validate.js';
+import { createLead } from './airtable.js';
 
 const GENERIC_ERROR = "Something went wrong — email me directly at michaelcorn02@gmail.com.";
 
@@ -31,38 +24,6 @@ async function withinRateLimit(request, env) {
     console.error('Rate limiter failed, allowing request:', err.message);
     return true;
   }
-}
-
-/**
- * Write the lead, updating the visitor's existing row when they have one.
- * A record ID is only trusted with a valid signature — otherwise anyone could
- * PATCH arbitrary rows in the base.
- */
-async function persist(body, lead, status, env) {
-  const ref = readRecordRef(body);
-
-  if (ref) {
-    const trusted = await verifyRecordId(ref.recordId, ref.signature, env.AIRTABLE_TOKEN);
-    if (trusted) {
-      const updated = await updateLead(ref.recordId, lead, status, env);
-      if (updated.ok) return { ok: true, id: ref.recordId, signature: ref.signature };
-
-      // The row may have been deleted in Airtable since. Fall through and
-      // create a fresh one rather than losing the lead.
-      console.error('Update failed, creating a new row instead:', updated.detail);
-    } else {
-      console.error('Rejected an unsigned or mis-signed record ID.');
-    }
-  }
-
-  const created = await createLead(lead, status, env);
-  if (!created.ok) return created;
-
-  return {
-    ok: true,
-    id: created.id,
-    signature: created.id ? await signRecordId(created.id, env.AIRTABLE_TOKEN) : null,
-  };
 }
 
 export default {
@@ -88,8 +49,7 @@ export default {
       return fail('Invalid request.', 400, origin);
     }
 
-    const isPartial = body !== null && typeof body === 'object' && body.partial === true;
-    const result = isPartial ? validatePartial(body) : validateLead(body);
+    const result = validateLead(body);
 
     if (!result.ok) {
       // Bot-like traffic gets a success response and no Airtable write, so
@@ -98,8 +58,7 @@ export default {
       return fail(result.error, 400, origin);
     }
 
-    const status = isPartial ? STATUS_PARTIAL : STATUS_COMPLETE;
-    const written = await persist(body, result.lead, status, env);
+    const written = await createLead(result.lead, env);
 
     if (!written.ok) {
       // Full detail to `wrangler tail`; generic message to the browser.
@@ -107,11 +66,6 @@ export default {
       return fail(GENERIC_ERROR, 502, origin);
     }
 
-    // The signed pair lets the next keystroke update this same row.
-    return jsonResponse(
-      { success: true, error: null, recordId: written.id, recordSig: written.signature },
-      200,
-      origin
-    );
+    return ok(origin);
   },
 };

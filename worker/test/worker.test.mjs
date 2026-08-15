@@ -4,15 +4,12 @@ import worker from '../src/index.js';
 const ORIGIN = 'https://mcorn02.github.io';
 const env = { AIRTABLE_TOKEN: 'pat_fake', AIRTABLE_BASE_ID: 'appFAKE' };
 
-const REC_ID = 'recABCDEFGH123456'; // "rec" + 14 alphanumerics, as Airtable issues
-
 let airtableCalls = [];
 const realFetch = globalThis.fetch;
-const mockAirtable = async (url, init) => {
+globalThis.fetch = async (url, init) => {
   airtableCalls.push({ url, method: init.method, body: JSON.parse(init.body) });
-  return new Response(JSON.stringify({ id: REC_ID }), { status: 200 });
+  return new Response(JSON.stringify({ id: 'recABCDEFGH123456' }), { status: 200 });
 };
-globalThis.fetch = mockAirtable;
 
 const post = (body, method = 'POST') =>
   worker.fetch(
@@ -151,102 +148,6 @@ await check('missing config → 502, not a crash', async () => {
     {}
   );
   assert(r.status === 502, `status ${r.status}`);
-});
-
-// ── Autosave / partial capture ─────────────────────────────
-
-await check('partial with valid email → creates a "Partial" row', async () => {
-  globalThis.fetch = mockAirtable;
-  const r = await post({ partial: true, email: 'jane@example.com', firstName: 'Jane' });
-  const j = await r.json();
-  assert(j.success === true, 'not successful');
-  assert(airtableCalls.length === 1 && airtableCalls[0].method === 'POST', 'did not create');
-  assert(airtableCalls[0].body.fields.Status === 'Partial', 'status not Partial');
-  assert(j.recordId === REC_ID && typeof j.recordSig === 'string', 'no signed record ref returned');
-});
-
-await check('partial without a valid email → 400, no write', async () => {
-  const r = await post({ partial: true, firstName: 'Jane' });
-  assert(r.status === 400 && airtableCalls.length === 0, `status ${r.status}`);
-});
-
-await check('partial skips the timing check (visitor is still typing)', async () => {
-  const r = await post({ partial: true, email: 'jane@example.com', renderedAt: Date.now() });
-  assert((await r.json()).success === true, 'rejected a legitimate fast autosave');
-  assert(airtableCalls.length === 1, 'no write');
-});
-
-await check('partial does not overwrite filled fields with blanks', async () => {
-  await post({ partial: true, email: 'jane@example.com', firstName: '', company: '' });
-  const f = airtableCalls[0].body.fields;
-  assert(!('First Name' in f) && !('Company' in f), `blank fields sent: ${JSON.stringify(f)}`);
-});
-
-await check('signed record ID → PATCHes the same row, no duplicate', async () => {
-  const first = await (await post({ partial: true, email: 'jane@example.com' })).json();
-  airtableCalls = [];
-  const r = await post({
-    partial: true,
-    email: 'jane@example.com',
-    company: 'Acme',
-    recordId: first.recordId,
-    recordSig: first.recordSig,
-  });
-  assert((await r.json()).success === true, 'not successful');
-  assert(airtableCalls.length === 1, `${airtableCalls.length} calls`);
-  assert(airtableCalls[0].method === 'PATCH', `method ${airtableCalls[0].method}`);
-  assert(airtableCalls[0].url.includes(REC_ID), 'patched the wrong record');
-});
-
-await check('submit promotes the autosaved row to "Complete"', async () => {
-  const partial = await (await post({ partial: true, email: 'jane@example.com' })).json();
-  airtableCalls = [];
-  await post({ ...valid, recordId: partial.recordId, recordSig: partial.recordSig });
-  assert(airtableCalls.length === 1 && airtableCalls[0].method === 'PATCH', 'did not update in place');
-  assert(airtableCalls[0].body.fields.Status === 'Complete', 'status not Complete');
-});
-
-await check('forged signature → refuses to PATCH, creates instead', async () => {
-  const r = await post({ ...valid, recordId: REC_ID, recordSig: 'deadbeef'.repeat(8) });
-  assert((await r.json()).success === true, 'not successful');
-  assert(airtableCalls.length === 1, `${airtableCalls.length} calls`);
-  assert(airtableCalls[0].method === 'POST', 'PATCHed a record with a forged signature');
-});
-
-await check('unsigned record ID → refuses to PATCH', async () => {
-  await post({ ...valid, recordId: REC_ID });
-  assert(airtableCalls[0].method === 'POST', 'PATCHed a record with no signature');
-});
-
-await check('malformed record ID is ignored', async () => {
-  await post({ ...valid, recordId: '../../evil', recordSig: 'x' });
-  assert(airtableCalls[0].method === 'POST', 'used a malformed record ID');
-  assert(!airtableCalls[0].url.includes('evil'), 'malformed ID reached the URL');
-});
-
-await check('signatures differ per record ID', async () => {
-  const { signRecordId } = await import('../src/sign.js');
-  const a = await signRecordId('recAAAAAAAAAAAAA', 'pat_fake');
-  const b = await signRecordId('recBBBBBBBBBBBBB', 'pat_fake');
-  assert(a !== b, 'signature does not depend on the record ID');
-  assert(a === (await signRecordId('recAAAAAAAAAAAAA', 'pat_fake')), 'signature is not stable');
-  assert(a !== (await signRecordId('recAAAAAAAAAAAAA', 'other_secret')), 'signature ignores the key');
-});
-
-await check('deleted row → PATCH fails, falls back to creating', async () => {
-  const partial = await (await post({ partial: true, email: 'jane@example.com' })).json();
-  airtableCalls = [];
-  let call = 0;
-  globalThis.fetch = async (url, init) => {
-    call++;
-    airtableCalls.push({ url, method: init.method, body: JSON.parse(init.body) });
-    if (call === 1) return new Response('{"error":"NOT_FOUND"}', { status: 404 });
-    return new Response(JSON.stringify({ id: REC_ID }), { status: 200 });
-  };
-  const r = await post({ ...valid, recordId: partial.recordId, recordSig: partial.recordSig });
-  assert((await r.json()).success === true, 'lead was lost when its row had been deleted');
-  assert(airtableCalls.length === 2 && airtableCalls[1].method === 'POST', 'did not fall back to create');
-  globalThis.fetch = mockAirtable;
 });
 
 globalThis.fetch = realFetch;

@@ -20,14 +20,6 @@ match — the Worker sends them verbatim):
 | `Company`      | Single line text                            |
 | `Submitted At` | Date (include time)                         |
 | `Source`       | Single line text                            |
-| `Status`       | Single select — options `Partial`, `Complete` |
-
-`Status` drives the partial-capture flow (below). The Worker sends `typecast:
-true`, so Airtable will create the select options on first write if you skip
-them — but creating them up front keeps the field tidy.
-
-Filter your table on `Status = Complete` for people who actually pressed
-submit; `Partial` rows are abandoned forms.
 
 Then create a **scoped** personal access token at
 <https://airtable.com/create/tokens>:
@@ -104,39 +96,11 @@ there in full; the browser only ever sees a generic message.
 
 All of `firstName`, `lastName`, `email`, and `company` are required.
 
-Response:
+Response is always `{ "success": boolean, "error": string | null }`.
 
-```json
-{ "success": true, "error": null, "recordId": "rec…", "recordSig": "…" }
-```
-
-## Partial capture
-
-The form autosaves while the visitor types. Once a valid email is present, the
-page POSTs the same shape with `"partial": true`; only `email` is required, and
-blank fields are omitted so an autosave never blanks out something already
-filled. Those rows are marked `Status = Partial`.
-
-The response carries a `recordId` and an HMAC `recordSig`. The page stores both
-and sends them back with every later autosave and with the final submit, so one
-visitor produces **one row** that gets updated in place — and pressing submit
-promotes that row to `Status = Complete` rather than duplicating it.
-
-**Why the signature:** the record ID round-trips through an untrusted browser.
-Without a signature, anyone could POST an arbitrary record ID and overwrite
-other rows in the base. The Worker refuses to PATCH any ID whose signature it
-did not issue, falling back to creating a new row. The HMAC key is derived from
-`AIRTABLE_TOKEN`, so there is still only one secret to manage; the token cannot
-be recovered from a signature.
-
-**Privacy note:** partial capture stores someone's name and email *before* they
-choose to submit. Under GDPR/CCPA that is generally collection requiring a
-lawful basis or consent. If the site takes EU or California traffic, add a
-short notice near the form and be ready to honour deletion requests. Deleting
-the `Status = Partial` rows periodically is a reasonable default.
-
-To turn partial capture off, remove the `scheduleAutosave()` call in
-`index.html` — the Worker will keep working for submit-only traffic.
+Nothing is sent until the visitor presses submit. What they type is kept in
+their own browser (localStorage) so a refresh doesn't lose it; that draft is
+cleared once the lead is sent.
 
 ## Abuse protection
 
