@@ -1,11 +1,15 @@
 name = "corn-leads"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
+# Serve on <name>.<subdomain>.workers.dev rather than a custom route.
+workers_dev = true
 
 [vars]
-# Base ID is not a secret — it is useless without the token.
-# Replace with your own: https://airtable.com/<BASE_ID>/...
-AIRTABLE_BASE_ID = "appREPLACE_ME"
+# Neither is a secret — both are useless without the token.
+# From the base URL: https://airtable.com/<BASE_ID>/<TABLE_ID>/...
+AIRTABLE_BASE_ID = "appbaEwoMQs4269Ek"
+# Table ID rather than name, so renaming the table in Airtable can't break this.
+AIRTABLE_TABLE = "tblzezPIEv30jMHCI"
 
 # AIRTABLE_TOKEN is NOT set here. It is a secret:
 #   npx wrangler secret put AIRTABLE_TOKEN

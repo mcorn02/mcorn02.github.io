@@ -6,7 +6,9 @@
  */
 
 const AIRTABLE_API = 'https://api.airtable.com/v0';
-const TABLE_NAME = 'Leads';
+// Airtable accepts either a table ID or a table name here. wrangler.toml sets
+// the ID, which survives the table being renamed.
+const DEFAULT_TABLE = 'Leads';
 const SOURCE = 'website-hero';
 
 /**
@@ -21,7 +23,8 @@ export async function createLead(lead, env) {
     return { ok: false, detail: 'AIRTABLE_TOKEN or AIRTABLE_BASE_ID is not configured.' };
   }
 
-  const url = `${AIRTABLE_API}/${env.AIRTABLE_BASE_ID}/${encodeURIComponent(TABLE_NAME)}`;
+  const table = env.AIRTABLE_TABLE || DEFAULT_TABLE;
+  const url = `${AIRTABLE_API}/${env.AIRTABLE_BASE_ID}/${encodeURIComponent(table)}`;
 
   const payload = {
     fields: {

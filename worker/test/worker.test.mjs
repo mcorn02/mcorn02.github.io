@@ -2,7 +2,7 @@
 import worker from '../src/index.js';
 
 const ORIGIN = 'https://mcorn02.github.io';
-const env = { AIRTABLE_TOKEN: 'pat_fake', AIRTABLE_BASE_ID: 'appFAKE' };
+const env = { AIRTABLE_TOKEN: 'pat_fake', AIRTABLE_BASE_ID: 'appFAKE', AIRTABLE_TABLE: 'tblFAKE' };
 
 let airtableCalls = [];
 const realFetch = globalThis.fetch;
@@ -46,7 +46,7 @@ await check('valid lead → 200 + Airtable write', async () => {
   assert(f['First Name'] === 'Jane' && f['Last Name'] === 'Doe', 'name fields');
   assert(f.Email === 'jane@example.com' && f.Company === 'Acme', 'email/company');
   assert(typeof f['Submitted At'] === 'string' && f.Source === 'website-hero', 'meta fields');
-  assert(airtableCalls[0].url.includes('appFAKE/Leads'), `url ${airtableCalls[0].url}`);
+  assert(airtableCalls[0].url.includes('appFAKE/tblFAKE'), `url ${airtableCalls[0].url}`);
 });
 
 await check('missing email → 400, no write', async () => {
@@ -140,6 +140,14 @@ await check('rate limiter blocks → 429', async () => {
     limited
   );
   assert(r.status === 429, `status ${r.status}`);
+});
+
+await check('falls back to the Leads table name when no table is set', async () => {
+  await worker.fetch(
+    new Request('https://w.dev/', { method: 'POST', headers: { Origin: ORIGIN }, body: JSON.stringify(valid) }),
+    { AIRTABLE_TOKEN: 'pat_fake', AIRTABLE_BASE_ID: 'appFAKE' }
+  );
+  assert(airtableCalls[0].url.endsWith('/appFAKE/Leads'), `url ${airtableCalls[0].url}`);
 });
 
 await check('missing config → 502, not a crash', async () => {
