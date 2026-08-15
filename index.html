@@ -37,21 +37,48 @@
       <div class="hero-content">
         <h1 class="hero-greeting">Hello, I'm Michael Corn<span class="hero-accent-dot"></span></h1>
         <p class="hero-sub">AI Engineer, Researcher &amp; Builder</p>
-        <div class="hero-links">
-          <a href="projects.html" class="hero-link">What I'm working on</a>
-          <a href="about.html" class="hero-link">About me</a>
-        </div>
+
+        <form class="lead-form" id="lead-form" novalidate>
+          <div class="lead-row">
+            <input type="text" name="firstName" id="lead-first" placeholder="First name" aria-label="First name" autocomplete="given-name" maxlength="200" required />
+            <input type="text" name="lastName" id="lead-last" placeholder="Last name" aria-label="Last name" autocomplete="family-name" maxlength="200" required />
+          </div>
+          <input type="email" name="email" id="lead-email" placeholder="Email" aria-label="Email" autocomplete="email" maxlength="200" required />
+
+          <div class="lead-step-2" id="lead-step-2" hidden>
+            <input type="text" name="company" id="lead-company" placeholder="Company" aria-label="Company" autocomplete="organization" maxlength="200" required />
+            <button type="submit" class="lead-submit" id="lead-submit">Let's talk &rarr;</button>
+          </div>
+
+          <!-- Honeypot: off-screen rather than display:none, which some bots skip -->
+          <div class="lead-hp" aria-hidden="true">
+            <label for="lead-website">Website</label>
+            <input type="text" name="website" id="lead-website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <p class="lead-error" id="lead-error" role="alert" hidden></p>
+        </form>
+
+        <p class="lead-success" id="lead-success" role="status" hidden>
+          Thanks &mdash; I'll be in touch shortly.
+        </p>
       </div>
+
+      <p class="hero-services">Websites &middot; Data tooling &middot; AI products &middot; San Diego</p>
 
     </section>
 
     <section class="intro-section">
       <div class="intro-wrap">
         <p class="intro-bio">
-          I help businesses in San Diego and beyond move faster with AI — sharper pipelines,
-          better data tooling, and products built from scratch. Learn how your company can benefit from AI.
+          I help small businesses in San Diego and beyond with creating sharper websites,
+          better data tooling, and products built from scratch. Learn how your company can benefit.
         </p>
-        <a href="https://linkedin.com/in/michael-corn" class="intro-cta">Reach out →</a>
+        <div class="intro-actions">
+          <a href="https://linkedin.com/in/michael-corn" class="intro-cta">Reach out →</a>
+          <a href="projects.html" class="hero-link">What I'm working on</a>
+          <a href="about.html" class="hero-link">About me</a>
+        </div>
       </div>
     </section>
   </main>
@@ -80,6 +107,241 @@
     window.addEventListener('scroll', () => {
       nav.classList.toggle('scrolled', window.scrollY > 10);
     });
+  </script>
+
+  <script>
+    // ── Lead form ──────────────────────────────────────────
+    // Posts to a Cloudflare Worker that holds the Airtable token server-side.
+    // Replace after `wrangler deploy` prints the live URL. See worker/README.md.
+    const WORKER_URL = 'https://corn-leads.REPLACE_ME.workers.dev';
+
+    (function () {
+      const form = document.getElementById('lead-form');
+      const step2 = document.getElementById('lead-step-2');
+      const submit = document.getElementById('lead-submit');
+      const errorEl = document.getElementById('lead-error');
+      const successEl = document.getElementById('lead-success');
+
+      const first = document.getElementById('lead-first');
+      const last = document.getElementById('lead-last');
+      const email = document.getElementById('lead-email');
+      const company = document.getElementById('lead-company');
+      const honeypot = document.getElementById('lead-website');
+
+      // Stamped at load so the Worker can reject submissions filled impossibly fast.
+      const renderedAt = Date.now();
+
+      const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+
+      function step1Complete() {
+        return first.value.trim() !== '' &&
+               last.value.trim() !== '' &&
+               EMAIL_PATTERN.test(email.value.trim());
+      }
+
+      // Reveal step 2 once the required fields are valid. Once shown it stays
+      // shown — re-hiding on edit would feel like the form is fighting the user.
+      function maybeRevealStep2() {
+        if (!step2.hidden || !step1Complete()) return;
+        step2.hidden = false;
+        // Next frame, so the transition has a start state to animate from.
+        requestAnimationFrame(() => step2.classList.add('is-visible'));
+      }
+
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      }
+
+      // ── Draft persistence ────────────────────────────────
+      // Keeps what's been typed so a refresh or a trip to another page doesn't
+      // wipe the form. Cleared once the lead is submitted successfully.
+      const DRAFT_KEY = 'mc-lead-draft';
+      const fields = { firstName: first, lastName: last, email: email, company: company };
+
+      function currentValues() {
+        return {
+          firstName: first.value.trim(),
+          lastName: last.value.trim(),
+          email: email.value.trim(),
+          company: company.value.trim()
+        };
+      }
+
+      // localStorage throws in private mode and when quota is exhausted, so
+      // every access is guarded — a failed draft save must not break the form.
+      function readDraft() {
+        try {
+          return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function writeDraft(patch) {
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...readDraft(), ...patch }));
+        } catch (err) {
+          /* Draft persistence is a convenience; ignore storage failures. */
+        }
+      }
+
+      function clearDraft() {
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+        } catch (err) {
+          /* no-op */
+        }
+      }
+
+      function restoreDraft() {
+        const draft = readDraft();
+        Object.keys(fields).forEach((key) => {
+          if (typeof draft[key] === 'string') fields[key].value = draft[key];
+        });
+
+        // Reveal step 2 without animating: this runs before first paint, so
+        // the restored form appears complete rather than sliding open on load.
+        if (step1Complete()) {
+          step2.hidden = false;
+          step2.classList.add('is-visible');
+        }
+      }
+
+      // ── Autosave to Airtable ─────────────────────────────
+      // Once a valid email is present, the partial lead is sent to the Worker
+      // so an abandoned form is still reachable. The Worker returns a signed
+      // record ID; sending it back updates that same row instead of adding a
+      // new one, so a visitor produces one row, not one per keystroke.
+      const AUTOSAVE_DELAY_MS = 1500;
+      let autosaveTimer = null;
+      let lastSaved = '';
+      let inFlight = false;
+
+      function autosavePayload() {
+        const draft = readDraft();
+        return {
+          ...currentValues(),
+          partial: true,
+          website: honeypot.value,
+          recordId: draft.recordId,
+          recordSig: draft.recordSig
+        };
+      }
+
+      async function autosave() {
+        const values = currentValues();
+        if (!EMAIL_PATTERN.test(values.email)) return;
+
+        // Skip if nothing changed since the last successful save.
+        const fingerprint = JSON.stringify(values);
+        if (inFlight || fingerprint === lastSaved) return;
+
+        inFlight = true;
+        try {
+          const response = await fetch(WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(autosavePayload())
+          });
+          const result = await response.json();
+
+          if (result.success) {
+            lastSaved = fingerprint;
+            if (result.recordId) {
+              writeDraft({ recordId: result.recordId, recordSig: result.recordSig });
+            }
+          }
+        } catch (err) {
+          // Autosave is best-effort and silent: the visitor is still typing and
+          // must never see an error for something they didn't ask for.
+          console.warn('Lead autosave failed (will retry on next edit):', err);
+        } finally {
+          inFlight = false;
+        }
+      }
+
+      function scheduleAutosave() {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(autosave, AUTOSAVE_DELAY_MS);
+      }
+
+      Object.keys(fields).forEach((key) => {
+        fields[key].addEventListener('input', () => {
+          maybeRevealStep2();
+          writeDraft({ [key]: fields[key].value });
+          scheduleAutosave();
+        });
+      });
+
+      // Catch the visitor leaving mid-form: flush a pending autosave rather
+      // than letting the debounce timer die with the page.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          clearTimeout(autosaveTimer);
+          autosave();
+        }
+      });
+
+      restoreDraft();
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        errorEl.hidden = true;
+
+        if (!step1Complete()) {
+          showError('Please fill in your name and a valid email.');
+          return;
+        }
+
+        if (company.value.trim() === '') {
+          showError('Please enter your company.');
+          company.focus();
+          return;
+        }
+
+        // A pending autosave would race the submit and could re-mark the row
+        // "Partial" after it was completed.
+        clearTimeout(autosaveTimer);
+
+        submit.disabled = true;
+        submit.textContent = 'Sending…';
+
+        const draft = readDraft();
+
+        try {
+          const response = await fetch(WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...currentValues(),
+              website: honeypot.value,
+              renderedAt: renderedAt,
+              // Promotes the autosaved row to "Complete" rather than duplicating it.
+              recordId: draft.recordId,
+              recordSig: draft.recordSig
+            })
+          });
+
+          const result = await response.json().catch(() => ({ success: false, error: null }));
+
+          if (result.success) {
+            clearDraft();
+            form.hidden = true;
+            successEl.hidden = false;
+            return;
+          }
+
+          showError(result.error || 'Something went wrong. Please try again.');
+        } catch (err) {
+          console.error('Lead submission failed:', err);
+          showError("Couldn't reach the server. Please check your connection or email me directly.");
+        } finally {
+          submit.disabled = false;
+          submit.textContent = "Let's talk →";
+        }
+      });
+    })();
   </script>
 
   <script type="speculationrules">

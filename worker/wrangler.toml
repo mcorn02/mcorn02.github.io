@@ -1,0 +1,20 @@
+name = "corn-leads"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+# Base ID is not a secret — it is useless without the token.
+# Replace with your own: https://airtable.com/<BASE_ID>/...
+AIRTABLE_BASE_ID = "appREPLACE_ME"
+
+# AIRTABLE_TOKEN is NOT set here. It is a secret:
+#   npx wrangler secret put AIRTABLE_TOKEN
+
+# Per-IP rate limit: 20 requests per 60s. Higher than a submit-only endpoint
+# would need, because autosave fires repeatedly while the visitor types.
+# `period` accepts only 10 or 60.
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }

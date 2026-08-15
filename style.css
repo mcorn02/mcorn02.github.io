@@ -42,6 +42,7 @@
   --accent:      #0091ff;
   --accent-soft: rgba(0, 145, 255, 0.10);
   --border:      rgba(0, 0, 0, 0.08);
+  --error:       #C0392B;
   --radius:      10px;
   --nav-h:       56px;
   --max-w:       1100px;
@@ -163,7 +164,9 @@ img {
   min-height: 100vh;
   text-align: center;
   overflow: hidden;
-  padding: 4rem 2rem;
+  /* Extra bottom padding reserves space for the absolutely-positioned
+     .hero-services strip so it can't overlap the form on short viewports. */
+  padding: 4rem 2rem 6rem;
   margin-top: calc(-1 * var(--nav-h));
 }
 
@@ -299,13 +302,8 @@ img {
   letter-spacing: 0.01em;
 }
 
-.hero-links {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  margin-top: 2.5rem;
-}
-
+/* Outlined pill. Named for its original home in the hero; now used in
+   .intro-actions after the lead form took over that space. */
 .hero-link {
   padding: 0.65rem 1.5rem;
   border: 1px solid var(--border);
@@ -372,6 +370,140 @@ img {
 
 .intro-cta:hover {
   opacity: 0.85;
+}
+
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ── Lead form (index hero) ──────────────────────────────── */
+
+.lead-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 420px;
+  margin: 2.25rem auto 0;
+  text-align: left;
+}
+
+.lead-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* Frosted glass, matching .hero-link, so fields sit over the blobs rather
+   than reading as an opaque form pasted on top. */
+.lead-form input {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--text-head);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.lead-form input::placeholder {
+  color: var(--text-muted);
+}
+
+.lead-form input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Second step: revealed once name + email are valid. max-height rather than
+   height:auto, which is not animatable. */
+.lead-step-2 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.35s ease, max-height 0.35s ease;
+}
+
+.lead-step-2.is-visible {
+  opacity: 1;
+  max-height: 200px;
+}
+
+.lead-submit {
+  align-self: flex-start;
+  padding: 0.65rem 1.5rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.lead-submit:hover {
+  opacity: 0.85;
+}
+
+.lead-submit:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.lead-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Honeypot: off-screen, not display:none — some bots skip hidden fields. */
+.lead-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.lead-error {
+  font-size: 0.85rem;
+  color: var(--error);
+}
+
+.lead-success {
+  max-width: 420px;
+  margin: 2.25rem auto 0;
+  font-size: 1rem;
+  color: var(--text-head);
+  font-weight: 500;
+}
+
+.hero-services {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lead-step-2 {
+    transition: none;
+  }
 }
 
 /* ── Section layout ──────────────────────────────────────── */
@@ -832,6 +964,15 @@ footer {
 
   .blob-3 {
     display: none;
+  }
+
+  .lead-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-services {
+    bottom: 1.25rem;
+    font-size: 0.8rem;
   }
 }
 

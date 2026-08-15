@@ -1,0 +1,13 @@
+{
+  "name": "corn-leads",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker that writes website lead-form submissions to Airtable",
+  "scripts": {
+    "test": "node test/worker.test.mjs && node test/leadform.test.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  }
+}
