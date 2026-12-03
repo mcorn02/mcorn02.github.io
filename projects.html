@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Projects — Michael Corn</title>
-  <meta name="description" content="Projects by Michael Corn — AI, NLP, and full-stack work." />
+  <meta name="description" content="Work history and projects by Michael Corn: LLM extraction, data engineering, and applied AI." />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -23,109 +23,148 @@
   </nav>
 
   <main class="page">
-    <div class="section">
-      <h1 class="section-title">Projects</h1>
+    <div class="section entries-page">
 
-      <div class="projects-grid">
+      <!-- ENTRY TEMPLATE
+        <article class="entry">
+          <p class="entry-when">Jan &ndash; May 2026</p>
+          <div class="entry-body">
+            <h3 class="entry-title">Role or project name</h3>
+            <p class="entry-org">Organization</p>
+            <p class="entry-summary">One or two plain sentences.</p>
+            <ul class="entry-points"><li>Short, concrete highlight.</li></ul>
+            <p class="entry-stack">Python · Tool · Tool</p>
+          </div>
+        </article>
+        For a linked title: <h3 class="entry-title"><a href="..." target="_blank" rel="noopener noreferrer">Name <span class="entry-arrow" aria-hidden="true">&nearr;</span></a></h3>
+      -->
 
-        <!-- Architectural PDF Extractor -->
-        <div class="project-card">
-          <div class="project-card-header">
-            <span class="project-name">Architectural PDF Extractor</span>
-          </div>
-          <p class="project-desc">
-            A tool for flooring contractors that automatically scans large architectural PDF packages and extracts floor plans, elevations, finish schedules, and sheet indexes. Aiming to automate the estimating process to maximize efficiency and accuracy.
-          </p>
-          <p class="project-desc" style="font-size:14px; color: var(--text-muted); margin-top:0.1rem;">
-            Runs a three-tier classification pipeline per page: embedded text extraction, Tesseract OCR fallback for scanned drawings, and Claude Vision as a last resort for unresolved pages. Handles the ~50/50 split between clean CAD exports and messy scans.
-          </p>
-          <div class="project-tags">
-            <span class="tag">Python</span>
-            <span class="tag">PyMuPDF</span>
-            <span class="tag">OCR</span>
-            <span class="tag">Claude API</span>
-            <span class="tag">FastAPI</span>
-            <span class="tag">React</span>
-            <span class="tag" style="background: #f0f4f8; color: var(--accent);">In Progress</span>
-          </div>
-        </div>
+      <h1 class="entries-heading">Work</h1>
 
-        <!-- Gradeflow AI Feedback -->
-        <div class="project-card">
-          <div class="project-card-header">
-            <span class="project-name">AI Assignment Feedback — Gradeflow Startup</span>
-          </div>
-          <p class="project-desc">
-            Focusing on AI-powered feedback tools that give students accurate, granular commentary on their assignments — going beyond a grade to surface exactly what was strong, what fell short, and why. Aligned to instructor grading standards to make automated feedback feel as consistent and intentional as a human reviewer.
-          </p>
-          <p class="project-desc" style="font-size:14px; color: var(--text-muted); margin-top:0.1rem;">
-            Achieved 5% better alignment with instructor rubrics via structured JSON output schemas enforced across 150+ assignment examples. Built a synthetic data pipeline to stress-test edge cases and validate model behavior.
-          </p>
-          <div class="project-tags">
-            <span class="tag">Python</span>
-            <span class="tag">Gemini</span>
-            <span class="tag">LLM</span>
-            <span class="tag">Structured Outputs</span>
-            <span class="tag">MCP</span>
-          </div>
-        </div>
+      <div class="entries">
 
-        <!-- Aspect-Level Sentiment Analyzer -->
-        <a
-          class="project-card"
-          href="https://tinyurl.com/mts4sjkm"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div class="project-card-header">
-            <span class="project-name">Aspect-Level Sentiment Analyzer</span>
-            <svg class="project-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-              <polyline points="15 3 21 3 21 9"/>
-              <line x1="10" y1="14" x2="21" y2="3"/>
-            </svg>
+        <article class="entry">
+          <p class="entry-when">May 2026 &ndash; Now</p>
+          <div class="entry-body">
+            <h3 class="entry-title">AI Analyst 1</h3>
+            <p class="entry-org">Easterseals Southern California</p>
+            <p class="entry-summary">Enterprise data analytics team, in a governed Microsoft environment. LLM extraction workflows in Microsoft Fabric, Python/PySpark data pipelines, and dashboards and semantic models used by leadership.</p>
+            <ul class="entry-points">
+              <li>Built an LLM pipeline that extracts health conditions from clinician narratives, using SynapseML and a Pydantic schema for structured output. In production.</li>
+              <li>22,658 narratives turned into 92,000+ data points across 6,168 clients, replacing weeks of manual review.</li>
+              <li>Raised match rate against 100 hand-labeled examples per field from about 60% to 94%.</li>
+              <li>Building a metadata-driven ETL framework in Fabric: onboarding a new source means adding a JSON contract.</li>
+            </ul>
+            <p class="entry-stack">Microsoft Fabric · PySpark · SynapseML · Pydantic · Power BI</p>
           </div>
-          <p class="project-desc">
-            End-to-end sentiment analysis for movie reviews — surfacing exactly what worked and what didn't for movie studios. Goes beyond positive/negative to deliver aspect-level insights that make review data actually useful.
-          </p>
-          <p class="project-desc" style="font-size:14px; color: var(--text-muted); margin-top:0.1rem;">
-            Currently building this into a customer-facing full-stack application for any domain.
-          </p>
-          <div class="project-tags">
-            <span class="tag">Python</span>
-            <span class="tag">NLP</span>
-            <span class="tag">Transformers</span>
-            <span class="tag">ML</span>
-          </div>
-        </a>
+        </article>
 
-        <!-- The Crash App -->
-        <a
-          class="project-card"
-          href="https://github.com/alexziao05/innovate-4-sdsu-hackathon-2025"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div class="project-card-header">
-            <span class="project-name">The Crash App</span>
-            <svg class="project-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-              <polyline points="15 3 21 3 21 9"/>
-              <line x1="10" y1="14" x2="21" y2="3"/>
-            </svg>
+        <article class="entry">
+          <p class="entry-when">Jan &ndash; May 2026</p>
+          <div class="entry-body">
+            <h3 class="entry-title">Software Engineering Intern, AI/ML</h3>
+            <p class="entry-org">Gradeflow</p>
+            <p class="entry-summary">Tuned the LLM system that grades student assignments and returns written feedback.</p>
+            <ul class="entry-points">
+              <li>5% better alignment with expected feedback, measured against 100+ hand-labeled examples.</li>
+              <li>Wrote 5+ prompt versions per assignment type across Google Docs, Sheets and Slides.</li>
+              <li>Built a synthetic data pipeline that generated 100+ test cases run through the production grading process.</li>
+            </ul>
+            <p class="entry-stack">Python · LLMs · Prompting · MCP</p>
           </div>
-          <p class="project-desc">
-            SDSU students needed a better way to handle car accidents in tight campus parking lots. The Crash App enables easy, incentivized incident reporting — including hit-and-runs — to build a safer campus community.
-          </p>
-          <p class="project-desc" style="font-size:14px; color: var(--text-muted); margin-top:0.1rem;">
-            Built at Innovate 4 SDSU Hackathon 2025.
-          </p>
-          <div class="project-tags">
-            <span class="tag">Hackathon</span>
-            <span class="tag">Mobile</span>
-            <span class="tag">Full-Stack</span>
+        </article>
+
+        <article class="entry">
+          <p class="entry-when">Jan &ndash; May 2026</p>
+          <div class="entry-body">
+            <h3 class="entry-title">Software Developer, STAR Flooring PDF Tool</h3>
+            <p class="entry-org">SDSU AI Club industry project</p>
+            <p class="entry-summary">A proof of concept, built with Ethan Fudge, that pulls the pages an estimator needs out of 200 to 300 page commercial plan sets.</p>
+            <ul class="entry-points">
+              <li>About 15 seconds per 100-page PDF, versus hours of manual review.</li>
+              <li>Three-tier pipeline per page: embedded text, Tesseract OCR for scans, Claude Vision as a last resort.</li>
+              <li>Presented to STAR Flooring.</li>
+            </ul>
+            <p class="entry-stack">Python · PyMuPDF · Tesseract · Claude API</p>
           </div>
-        </a>
+        </article>
+
+        <article class="entry">
+          <p class="entry-when">Leadership</p>
+          <div class="entry-body">
+            <h3 class="entry-title">Committee Chair</h3>
+            <p class="entry-org">CTRL x NXP Semiconductors Engineering Bootcamp</p>
+            <p class="entry-summary">Ran marketing and the student application process. Selected three groups of five SDSU engineering students to work with NXP at its San Diego office, ending in project presentations to faculty and NXP stakeholders.</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <p class="entry-when">May 2026</p>
+          <div class="entry-body">
+            <h3 class="entry-title">B.S. Computer Science, with honors</h3>
+            <p class="entry-org">San Diego State University</p>
+          </div>
+        </article>
+
+      </div>
+
+      <h2 class="entries-heading entries-heading--spaced">Projects</h2>
+
+      <div class="entries">
+
+        <article class="entry">
+          <p class="entry-when">Nov 2026 &ndash; Now</p>
+          <div class="entry-body">
+            <h3 class="entry-title">LLM Extraction Eval Kit</h3>
+            <p class="entry-summary">A public evaluation kit for LLM extraction, built on synthetic clinical-style notes. In progress.</p>
+            <p class="entry-stack">LLMs · Evals</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <p class="entry-when">Dec 2025</p>
+          <div class="entry-body">
+            <h3 class="entry-title"><a href="https://tinyurl.com/mts4sjkm" target="_blank" rel="noopener noreferrer">Aspect-Level Sentiment Analyzer <span class="entry-arrow" aria-hidden="true">&nearr;</span></a></h3>
+            <p class="entry-org">SDSU AI Club</p>
+            <p class="entry-summary">Aspect-level sentiment analysis of movie reviews.</p>
+            <ul class="entry-points">
+              <li>Cut tokens by embedding sentences, ranking them by cosine similarity to each aspect, and sending only the top three.</li>
+              <li>GPT-4o beat DistilBERT-MNLI by a wide margin on accuracy, latency and cost.</li>
+            </ul>
+            <p class="entry-stack">Python · NLP · Embeddings · GPT-4o</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <p class="entry-when">Dec 2025</p>
+          <div class="entry-body">
+            <h3 class="entry-title"><a href="https://github.com/alexziao05/innovate-4-sdsu-hackathon-2025" target="_blank" rel="noopener noreferrer">The Crash App <span class="entry-arrow" aria-hidden="true">&nearr;</span></a></h3>
+            <p class="entry-org">Innovate4SDSU hackathon &middot; &ldquo;Most Creative&rdquo; award</p>
+            <p class="entry-summary">Incident reporting for car accidents in campus parking lots, including hit-and-runs. Four-person team; top five of about 25 teams.</p>
+            <ul class="entry-points">
+              <li>Built the license plate OCR and the report form.</li>
+            </ul>
+            <p class="entry-stack">OCR · Mobile · Hackathon</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <p class="entry-when">Side project</p>
+          <div class="entry-body">
+            <h3 class="entry-title">Daily Digest Agent</h3>
+            <p class="entry-summary">Runs on Sonnet 5.5 and sends 15 articles to Telegram every morning. Feedback on articles tunes future picks.</p>
+            <p class="entry-stack">Claude · Agents · Telegram</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <p class="entry-when">Side project</p>
+          <div class="entry-body">
+            <h3 class="entry-title">Website Template and Live Editor</h3>
+            <p class="entry-summary">A website template and editor built with Claude, with live editing across mobile, tablet and desktop views.</p>
+            <p class="entry-stack">HTML · CSS · JavaScript</p>
+          </div>
+        </article>
 
       </div>
     </div>
@@ -146,7 +185,7 @@
         Email
       </a>
     </div>
-    <span>&copy; 2025 Michael Corn</span>
+    <span>&copy; 2026 Michael Corn</span>
   </footer>
 
   <script>

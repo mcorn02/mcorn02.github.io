@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Cloudflare Worker that writes website lead-form submissions to Airtable",
   "scripts": {
-    "test": "node test/worker.test.mjs && node test/leadform.test.mjs",
+    "test": "node test/worker.test.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "tail": "wrangler tail"

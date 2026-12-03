@@ -34,8 +34,8 @@
 }
 
 /* The UA rule for [hidden] is display:none at low specificity, so any element
-   given an explicit display (e.g. .lead-form { display: flex }) stays visible
-   when hidden is set. This makes the attribute mean what it says. */
+   given an explicit display stays visible when hidden is set. This makes the
+   attribute mean what it says. */
 [hidden] {
   display: none !important;
 }
@@ -316,8 +316,8 @@ img {
   text-wrap: pretty;
 }
 
-/* Outlined pill. Named for its original home in the hero; now used in
-   .intro-actions after the lead form took over that space. */
+/* Outlined pill, used for the secondary actions in .intro-actions
+   (inside .hero-content on index.html). */
 .hero-link {
   padding: 0.65rem 1.5rem;
   border: 1px solid var(--border);
@@ -349,23 +349,9 @@ img {
   top: -2px;
 }
 
-/* ── Intro Section (index) ───────────────────────────────── */
+/* ── Hero actions (index) ────────────────────────────────── */
 
-/* Holds only the three action pills now that the bio moved into the hero,
-   so it is centered to match and given less vertical room than a prose block. */
-.intro-section {
-  padding: 3.5rem 2rem;
-}
-
-.intro-wrap {
-  max-width: var(--max-w-prose);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2rem;
-}
-
+/* Primary pill; sits first in .intro-actions. */
 .intro-cta {
   display: inline-block;
   padding: 0.65rem 1.5rem;
@@ -388,126 +374,7 @@ img {
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-}
-
-/* ── Lead form (index hero) ──────────────────────────────── */
-
-.lead-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-width: 420px;
-  margin: 2.25rem auto 0;
-  text-align: left;
-}
-
-.lead-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-/* Frosted glass, matching .hero-link, so fields sit over the blobs rather
-   than reading as an opaque form pasted on top. */
-.lead-form input {
-  width: 100%;
-  padding: 0.7rem 1rem;
-  font-family: inherit;
-  font-size: 0.95rem;
-  color: var(--text-head);
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-}
-
-.lead-form input::placeholder {
-  color: var(--text-muted);
-}
-
-.lead-form input:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-/* Second step: revealed once name + email are valid. max-height rather than
-   height:auto, which is not animatable. */
-.lead-step-2 {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  opacity: 0;
-  max-height: 0;
-  overflow: hidden;
-  transition: opacity 0.35s ease, max-height 0.35s ease;
-}
-
-.lead-step-2.is-visible {
-  opacity: 1;
-  /* Generous rather than snug, and in rem so it scales with the root font.
-     The content is ~8.5rem; a fixed 200px clipped the submit button entirely
-     for anyone using a large base font or heavy page zoom, since the box is
-     overflow:hidden. Overshooting only makes the transition finish early. */
-  max-height: 30rem;
-}
-
-.lead-submit {
-  align-self: flex-start;
-  padding: 0.65rem 1.5rem;
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.lead-submit:hover {
-  opacity: 0.85;
-}
-
-.lead-submit:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.lead-submit:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* Honeypot: off-screen, not display:none — some bots skip hidden fields. */
-.lead-hp {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
-.lead-error {
-  font-size: 0.85rem;
-  color: var(--error);
-}
-
-.lead-success {
-  max-width: 420px;
-  margin: 2.25rem auto 0;
-  font-size: 1rem;
-  color: var(--text-head);
-  font-weight: 500;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lead-step-2 {
-    transition: none;
-  }
+  margin-top: 2rem;
 }
 
 /* ── Section layout ──────────────────────────────────────── */
@@ -534,88 +401,6 @@ img {
   letter-spacing: -0.02em;
   margin-bottom: 3rem;
   line-height: 1.2;
-}
-
-/* ── Projects Grid ───────────────────────────────────────── */
-
-.projects-grid {
-  display: flex;
-  flex-direction: column;
-}
-
-.project-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 2rem 0 2rem 1.25rem;
-  border-bottom: 1px solid var(--border);
-  border-left: 3px solid transparent;
-  text-decoration: none;
-  transition: padding-left 0.2s ease, border-left-color 0.2s ease;
-}
-
-.project-card:first-child {
-  border-top: 1px solid var(--border);
-}
-
-.project-card:hover {
-  padding-left: 1.65rem;
-  border-left-color: var(--accent);
-}
-
-.project-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.project-name {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--text-head);
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-}
-
-.project-link-icon {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: color 0.2s;
-  margin-top: 2px;
-}
-
-.project-card:hover .project-link-icon {
-  color: var(--accent);
-}
-
-.project-card:hover .project-name {
-  color: var(--accent);
-  transition: color 0.2s;
-}
-
-.project-desc {
-  font-size: 15px;
-  color: var(--text-body);
-  line-height: 1.65;
-}
-
-.project-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.tag {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 3px 8px;
-  border-radius: 4px;
 }
 
 /* ── Blog List ───────────────────────────────────────────── */
@@ -935,9 +720,6 @@ footer {
     gap: 1.5rem;
   }
 
-  .projects-grid {
-    grid-template-columns: 1fr;
-  }
 
   .section {
     padding: 3.5rem 1.25rem;
@@ -950,10 +732,6 @@ footer {
   .experience-header {
     flex-direction: column;
     gap: 0.15rem;
-  }
-
-  .intro-section {
-    padding: 3.5rem 1.25rem;
   }
 
   .blob-1 {
@@ -969,10 +747,6 @@ footer {
   .blob-3 {
     display: none;
   }
-
-  .lead-row {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ── View Transitions ─────────────────────────────────── */
@@ -985,4 +759,147 @@ footer {
 ::view-transition-new(root) {
   animation-duration: 150ms;
   animation-timing-function: ease-in-out;
+}
+
+
+/* ── Work / Projects list (projects.html) ─────────────────
+   Résumé-style rows: date column on the left, content on the right,
+   hairline dividers, no hover motion. Body copy is near-black for
+   contrast; dates and stacks are monospace for scannability. */
+
+:root {
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --text-read: #1D1D1F;
+  --text-quiet: #6E6E73;
+}
+
+.entries-page {
+  max-width: 880px;
+}
+
+.entries-heading {
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-weight: 600;
+  color: var(--text-read);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin-bottom: 2rem;
+}
+
+.entries-heading--spaced {
+  margin-top: 5.5rem;
+}
+
+.entries {
+  border-top: 1px solid var(--border);
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  column-gap: 2.5rem;
+  padding: 2.25rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.entry-when {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text-quiet);
+  padding-top: 0.15rem;
+}
+
+.entry-body {
+  max-width: 64ch;
+}
+
+.entry-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-read);
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+
+.entry-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.entry-title a:hover,
+.entry-title a:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.entry-arrow {
+  color: var(--text-quiet);
+  font-weight: 400;
+  margin-left: 0.15rem;
+}
+
+.entry-org {
+  font-size: 15px;
+  color: var(--text-quiet);
+  margin-top: 0.2rem;
+}
+
+.entry-summary {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-read);
+  margin-top: 0.9rem;
+}
+
+.entry-points {
+  list-style: none;
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.entry-points li {
+  position: relative;
+  padding-left: 1.1rem;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-read);
+}
+
+.entry-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 5px;
+  height: 1px;
+  background: var(--text-quiet);
+}
+
+.entry-stack {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-quiet);
+  margin-top: 1rem;
+}
+
+@media (max-width: 720px) {
+  .entry {
+    grid-template-columns: 1fr;
+    row-gap: 0.35rem;
+    padding: 1.75rem 0;
+  }
+
+  .entry-when {
+    padding-top: 0;
+  }
+}
+
+/* Second label on the about page, e.g. "Education" after "Experience" */
+.experience-label--spaced {
+  margin-top: 3.5rem;
 }
